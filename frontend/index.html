@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Software Application for Optimized Solar Panel Positioning Using PID Control and Solar Path Algorithms - Interactive Dashboard">
+    <meta name="author" content="Anmol Raturi, Abhay Bhatt">
+    <title>Solar Tracker Dashboard — PID Control & Solar Path Algorithms</title>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- ============ HEADER ============ -->
+        <header class="app-header" id="appHeader">
+            <div class="header-brand">
+                <div class="header-logo">☀️</div>
+                <div>
+                    <div class="header-title">Solar Tracker <span class="text-gradient">Dashboard</span></div>
+                    <div class="header-subtitle">PID Control & Solar Path Algorithms • Dehradun, India</div>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator" id="hwStatusIndicator">
+                    <span class="status-dot simulated" id="hwStatusDot"></span>
+                    <span id="hwStatusText">Simulated</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="status-dot" style="background:var(--accent);box-shadow:0 0 8px var(--accent)"></span>
+                    <span id="currentTime">--:--:--</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ============ STAT CARDS ============ -->
+        <div class="stat-grid stagger-children" id="statsGrid">
+            <div class="stat-card" id="statElevation">
+                <div class="stat-icon cyan">🌤️</div>
+                <div class="stat-content">
+                    <div class="stat-label">Sun Elevation</div>
+                    <div class="stat-value cyan" id="statElevVal">--°</div>
+                    <div class="stat-detail" id="statElevDetail">Azimuth: --°</div>
+                </div>
+            </div>
+            <div class="stat-card" id="statIrradiance">
+                <div class="stat-icon orange">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-label">Irradiance</div>
+                    <div class="stat-value orange" id="statIrrVal">-- W/m²</div>
+                    <div class="stat-detail" id="statIrrDetail">Clear sky estimate</div>
+                </div>
+            </div>
+            <div class="stat-card" id="statTrackerAngle">
+                <div class="stat-icon gold">📐</div>
+                <div class="stat-content">
+                    <div class="stat-label">Tracker Angle</div>
+                    <div class="stat-value gold" id="statAngleVal">--°</div>
+                    <div class="stat-detail" id="statAngleDetail">Optimal tilt: --°</div>
+                </div>
+            </div>
+            <div class="stat-card" id="statEfficiency">
+                <div class="stat-icon green">📈</div>
+                <div class="stat-content">
+                    <div class="stat-label">Efficiency Gain</div>
+                    <div class="stat-value green" id="statGainVal">--%</div>
+                    <div class="stat-detail" id="statGainDetail">vs. fixed panel</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ NAVIGATION ============ -->
+        <nav class="nav-tabs" id="mainNav">
+            <button class="nav-tab active" data-tab="sunpath" id="tabSunpath">
+                🌅 Sun Path
+            </button>
+            <button class="nav-tab" data-tab="pid" id="tabPid">
+                🎛️ PID Controller
+            </button>
+            <button class="nav-tab" data-tab="performance" id="tabPerformance">
+                📊 Performance
+            </button>
+            <button class="nav-tab" data-tab="hardware" id="tabHardware">
+                🔧 Hardware
+            </button>
+            <button class="nav-tab" data-tab="experiment" id="tabExperiment">
+                🔬 Experiment
+            </button>
+        </nav>
+
+        <!-- ============ TAB: SUN PATH ============ -->
+        <div class="tab-panel active" id="panelSunpath">
+            <div class="grid grid-main">
+                <!-- Sun Path Visualization -->
+                <div class="card accent-primary">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🌞</span> Sun Path Visualization</h2>
+                        <span class="card-badge">LIVE</span>
+                    </div>
+                    <div class="sunpath-container">
+                        <canvas id="sunPathCanvas"></canvas>
+                    </div>
+                    <div style="margin-top:var(--space-md);display:flex;gap:var(--space-md);flex-wrap:wrap">
+                        <div class="form-group" style="flex:1;min-width:120px">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-input" id="sunpathDate">
+                        </div>
+                        <div class="form-group" style="flex:1;min-width:100px">
+                            <label class="form-label">Latitude</label>
+                            <input type="number" class="form-input" id="inputLat" value="30.3165" step="0.001">
+                        </div>
+                        <div class="form-group" style="flex:1;min-width:100px">
+                            <label class="form-label">Longitude</label>
+                            <input type="number" class="form-input" id="inputLng" value="78.0322" step="0.001">
+                        </div>
+                        <div style="display:flex;align-items:flex-end">
+                            <button class="btn btn-primary" id="btnUpdateSunpath">Update</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Solar Position Details -->
+                <div class="card accent-gold">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📍</span> Solar Position Data</h2>
+                        <span class="card-badge gold">REAL-TIME</span>
+                    </div>
+                    <div id="solarPositionData">
+                        <div class="metric-row">
+                            <span class="metric-label">Elevation</span>
+                            <span class="metric-value" id="metricElevation" style="color:var(--primary)">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Azimuth</span>
+                            <span class="metric-value" id="metricAzimuth" style="color:var(--primary)">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Zenith</span>
+                            <span class="metric-value" id="metricZenith">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Declination</span>
+                            <span class="metric-value" id="metricDeclination">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Hour Angle</span>
+                            <span class="metric-value" id="metricHourAngle">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Equation of Time</span>
+                            <span class="metric-value" id="metricEoT">-- min</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Sunrise</span>
+                            <span class="metric-value" id="metricSunrise" style="color:var(--accent)">--:--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Sunset</span>
+                            <span class="metric-value" id="metricSunset" style="color:var(--secondary)">--:--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Day Length</span>
+                            <span class="metric-value" id="metricDayLength">--h --m</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Solar Time</span>
+                            <span class="metric-value" id="metricSolarTime">--:--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Irradiance</span>
+                            <span class="metric-value" id="metricIrradiance" style="color:var(--secondary)">-- W/m²</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Optimal Tilt</span>
+                            <span class="metric-value" id="metricOptimalTilt" style="color:var(--accent)">--°</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TAB: PID CONTROLLER ============ -->
+        <div class="tab-panel" id="panelPid">
+            <div class="grid grid-main">
+                <!-- PID Tuning Controls -->
+                <div class="card accent-primary">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🎛️</span> PID Parameter Tuning</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-sm" id="btnAutoTuneZN">Ziegler-Nichols</button>
+                            <button class="btn btn-sm" id="btnAutoTuneModerate">Moderate</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Kp — Proportional Gain</label>
+                        <div style="display:flex;align-items:center;gap:var(--space-md)">
+                            <input type="range" class="range-slider" id="sliderKp" min="0" max="15" step="0.1" value="4.0">
+                            <span class="range-value" id="valKp">4.0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Ki — Integral Gain</label>
+                        <div style="display:flex;align-items:center;gap:var(--space-md)">
+                            <input type="range" class="range-slider" id="sliderKi" min="0" max="10" step="0.1" value="2.0">
+                            <span class="range-value" id="valKi">2.0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Kd — Derivative Gain</label>
+                        <div style="display:flex;align-items:center;gap:var(--space-md)">
+                            <input type="range" class="range-slider" id="sliderKd" min="0" max="5" step="0.05" value="0.8">
+                            <span class="range-value" id="valKd">0.8</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;margin-top:var(--space-md)">
+                        <div class="form-group" style="flex:1;min-width:100px">
+                            <label class="form-label">Setpoint (°)</label>
+                            <input type="number" class="form-input" id="pidSetpoint" value="90" min="0" max="180">
+                        </div>
+                        <div class="form-group" style="flex:1;min-width:100px">
+                            <label class="form-label">Duration (s)</label>
+                            <input type="number" class="form-input" id="pidDuration" value="10" min="1" max="30">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btnRunPID" style="width:100%;margin-top:var(--space-md)">
+                        ▶ Run Simulation
+                    </button>
+                </div>
+
+                <!-- PID Response Chart -->
+                <div class="card accent-secondary">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📈</span> Step Response</h2>
+                        <span class="card-badge orange">SIMULATION</span>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="pidResponseChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- PID Metrics -->
+                <div class="card accent-gold">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📋</span> Performance Metrics</h2>
+                    </div>
+                    <div id="pidMetrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Rise Time</span>
+                            <span class="metric-value" id="pidRiseTime">-- s</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Settling Time</span>
+                            <span class="metric-value" id="pidSettlingTime">-- s</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Overshoot</span>
+                            <span class="metric-value" id="pidOvershoot" style="color:var(--warning)">--%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Steady-State Error</span>
+                            <span class="metric-value" id="pidSSE">--°</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">IAE (Integral Abs Error)</span>
+                            <span class="metric-value" id="pidIAE">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Final Position</span>
+                            <span class="metric-value" id="pidFinalPos" style="color:var(--success)">--°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Control Signal Chart -->
+                <div class="card accent-success">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">⚙️</span> Control Signal Breakdown</h2>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="pidControlChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TAB: PERFORMANCE ============ -->
+        <div class="tab-panel" id="panelPerformance">
+            <div class="grid grid-main">
+                <!-- Hourly Power Output -->
+                <div class="card accent-primary card-full">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">⚡</span> Hourly Power Output — Tracked vs Fixed</h2>
+                        <div class="btn-group">
+                            <input type="date" class="form-input" id="perfDate" style="width:auto">
+                            <button class="btn btn-primary btn-sm" id="btnLoadHourly">Load</button>
+                        </div>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="hourlyPowerChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Daily Summary -->
+                <div class="card accent-gold">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📊</span> Daily Summary</h2>
+                    </div>
+                    <div id="dailySummary">
+                        <div class="metric-row">
+                            <span class="metric-label">Tracked Energy</span>
+                            <span class="metric-value" id="perfTrackedEnergy" style="color:var(--primary)">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Fixed Energy</span>
+                            <span class="metric-value" id="perfFixedEnergy" style="color:var(--secondary)">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Energy Gain</span>
+                            <span class="metric-value" id="perfEnergyGain" style="color:var(--success)">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Gain Percentage</span>
+                            <span class="metric-value" id="perfGainPct" style="color:var(--success)">--%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Peak Tracked</span>
+                            <span class="metric-value" id="perfPeakTracked">-- W</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Sunshine Hours</span>
+                            <span class="metric-value" id="perfSunshineHrs" style="color:var(--accent)">-- h</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Efficiency Gain Chart -->
+                <div class="card accent-success">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📈</span> Efficiency Gain Curve</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="efficiencyGainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TAB: HARDWARE ============ -->
+        <div class="tab-panel" id="panelHardware">
+            <div class="grid grid-main">
+                <!-- Hardware Controls -->
+                <div class="card accent-primary">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🔧</span> Motor Control</h2>
+                        <span class="card-badge" id="hwModeBadge">MANUAL</span>
+                    </div>
+                    
+                    <div class="angle-display">
+                        <div class="angle-value" id="hwAngleDisplay">0<span class="angle-unit">°</span></div>
+                        <div class="angle-label">Current Panel Angle</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Set Angle</label>
+                        <div style="display:flex;align-items:center;gap:var(--space-md)">
+                            <input type="range" class="range-slider" id="sliderAngle" min="0" max="180" step="0.5" value="0">
+                            <span class="range-value" id="valAngle">0°</span>
+                        </div>
+                    </div>
+                    
+                    <div class="btn-group" style="margin-top:var(--space-md);flex-wrap:wrap">
+                        <button class="btn btn-primary" id="btnSetAngle">Set Angle</button>
+                        <button class="btn" id="btnHome">🏠 Home</button>
+                        <button class="btn" id="btnAutoMode">🤖 Auto Mode</button>
+                        <button class="btn btn-danger" id="btnStop">⛔ Stop</button>
+                    </div>
+                </div>
+
+                <!-- Sensor Readings -->
+                <div class="card accent-gold">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📡</span> Sensor Readings</h2>
+                        <button class="btn btn-sm" id="btnRefreshSensors">🔄 Refresh</button>
+                    </div>
+                    <div id="sensorReadings">
+                        <div class="metric-row">
+                            <span class="metric-label">LDR 1 (Top-Left)</span>
+                            <span class="metric-value" id="sensorLdr1" style="color:var(--accent)">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">LDR 2 (Top-Right)</span>
+                            <span class="metric-value" id="sensorLdr2" style="color:var(--accent)">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">LDR 3 (Bottom-Left)</span>
+                            <span class="metric-value" id="sensorLdr3" style="color:var(--accent)">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">LDR 4 (Bottom-Right)</span>
+                            <span class="metric-value" id="sensorLdr4" style="color:var(--accent)">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Potentiometer</span>
+                            <span class="metric-value" id="sensorPot">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Temperature</span>
+                            <span class="metric-value" id="sensorTemp" style="color:var(--secondary)">-- °C</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Connection Panel -->
+                <div class="card accent-secondary card-full">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🔌</span> Connection</h2>
+                    </div>
+                    <div style="display:flex;gap:var(--space-lg);flex-wrap:wrap;align-items:flex-end">
+                        <div class="form-group" style="flex:1;min-width:200px">
+                            <label class="form-label">Serial Port</label>
+                            <select class="form-input" id="selectPort">
+                                <option value="">Auto-detect</option>
+                            </select>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" id="btnConnect">🔗 Connect</button>
+                            <button class="btn" id="btnDisconnect">Disconnect</button>
+                            <button class="btn" id="btnRefreshPorts">🔄 Scan Ports</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TAB: EXPERIMENT ============ -->
+        <div class="tab-panel" id="panelExperiment">
+            <div class="grid grid-main">
+                <!-- Experiment Overview -->
+                <div class="card accent-primary card-full">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🔬</span> 40-Day Experimental Results — Dehradun (30.32°N, 78.02°E)</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-primary btn-sm" id="btnLoadExperiment">Load Data</button>
+                            <button class="btn btn-sm" id="btnExportCSV">📥 Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="experimentChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Weekly Results -->
+                <div class="card accent-gold">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">📅</span> Weekly Aggregation</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Overall Metrics -->
+                <div class="card accent-success">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">🏆</span> Overall Results</h2>
+                    </div>
+                    <div id="overallMetrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Total Experiment Days</span>
+                            <span class="metric-value" id="expTotalDays">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Total Tracked Energy</span>
+                            <span class="metric-value" id="expTotalTracked" style="color:var(--primary)">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Total Fixed Energy</span>
+                            <span class="metric-value" id="expTotalFixed" style="color:var(--secondary)">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Overall Efficiency Gain</span>
+                            <span class="metric-value" id="expOverallGain" style="color:var(--success)">--%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Avg Daily Tracked</span>
+                            <span class="metric-value" id="expAvgTracked">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Avg Daily Fixed</span>
+                            <span class="metric-value" id="expAvgFixed">-- Wh</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Best Day Gain</span>
+                            <span class="metric-value" id="expBestDay" style="color:var(--success)">--%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Clear Days</span>
+                            <span class="metric-value" id="expClearDays">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Cloudy/Rainy Days</span>
+                            <span class="metric-value" id="expCloudyDays">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison Summary -->
+                <div class="card accent-secondary card-full">
+                    <div class="card-header">
+                        <h2 class="card-title"><span class="icon">⚖️</span> Performance Comparison Summary</h2>
+                    </div>
+                    <div style="overflow-x:auto">
+                        <table class="data-table" id="comparisonTable">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Tracked Panel</th>
+                                    <th>Fixed Panel</th>
+                                    <th>Gain</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comparisonTableBody">
+                                <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Click "Load Data" to populate</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/solar-viz.js"></script>
+    <script src="js/pid-viz.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

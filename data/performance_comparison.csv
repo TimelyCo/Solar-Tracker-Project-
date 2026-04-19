@@ -1,0 +1,15 @@
+Metric,Value
+total_days,40
+total_energy_tracked_wh,16653.22
+total_energy_fixed_wh,14328.01
+total_energy_gain_wh,2325.21
+overall_gain_percent,16.23
+avg_daily_tracked_wh,416.33
+avg_daily_fixed_wh,358.2
+avg_daily_gain_percent,16.25
+best_day,2026-01-21
+best_day_gain,18.9
+worst_day,2026-02-12
+worst_day_gain,11.49
+clear_days,30
+cloudy_days,10

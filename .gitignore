@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.env
+
+# Data
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Arduino
+firmware/solar_tracker/build/
+firmware/solar_tracker/*.elf
+firmware/solar_tracker/*.hex
+
+# Node (if any)
+node_modules/
